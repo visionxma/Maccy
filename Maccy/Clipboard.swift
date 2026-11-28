@@ -119,6 +119,58 @@ class Clipboard {
     }
   }
 
+  // VisionX: vários itens numa colagem só. Imagem sem arquivo vira arquivo temporário,
+  // para o app de destino (ex.: Claude) receber cada uma como anexo separado.
+  @MainActor
+  func copy(_ items: [HistoryItem]) {
+    let fileType = NSPasteboard.PasteboardType.fileURL.rawValue
+    let imageTypes: [(String, String)] = [
+      ("public.png", "png"), ("public.jpeg", "jpg"), ("public.heic", "heic"), ("public.tiff", "tiff")
+    ]
+    let tempDir = FileManager.default.temporaryDirectory
+      .appendingPathComponent("MaccyMultiPaste", isDirectory: true)
+    try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+    var fileURLs: [String] = []
+    var texts: [String] = []
+    for (index, item) in items.enumerated() {
+      let files = item.contents.filter { $0.type == fileType }.compactMap { $0.value }
+      if !files.isEmpty {
+        fileURLs.append(contentsOf: files.compactMap { String(data: $0, encoding: .utf8) })
+        continue
+      }
+      if let (type, ext) = imageTypes.first(where: { pair in item.contents.contains { $0.type == pair.0 && $0.value != nil } }),
+         let data = item.contents.first(where: { $0.type == type })?.value {
+        let url = tempDir.appendingPathComponent("imagem-\(Int(Date().timeIntervalSince1970))-\(index + 1).\(ext)")
+        if (try? data.write(to: url)) != nil {
+          fileURLs.append(url.absoluteString)
+          continue
+        }
+      }
+      if let text = item.previewableText.isEmpty ? nil : item.previewableText {
+        texts.append(text)
+      }
+    }
+
+    pasteboard.clearContents()
+    var pasteItems: [NSPasteboardItem] = fileURLs.map { url in
+      let pasteItem = NSPasteboardItem()
+      pasteItem.setString(url, forType: .fileURL)
+      return pasteItem
+    }
+    if !texts.isEmpty {
+      let textItem = NSPasteboardItem()
+      textItem.setString(texts.joined(separator: "\n"), forType: .string)
+      pasteItems.insert(textItem, at: 0)
+    }
+    pasteboard.writeObjects(pasteItems)
+    pasteboard.setString("", forType: .fromMaccy)
+    sync()
+    Task {
+      Notifier.notify(body: "\(items.count) itens", sound: .knock)
+    }
+  }
+
   // Based on https://github.com/Clipy/Clipy/blob/develop/Clipy/Sources/Services/PasteService.swift.
   func paste() {
     Accessibility.check()

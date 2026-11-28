@@ -63,6 +63,7 @@ class NavigationManager { // swiftlint:disable:this type_body_length
   }
 
   var isManualMultiSelect: Bool = false
+  var selectionAnchor: HistoryItemDecorator?
   var isMultiSelectInProgress: Bool {
     return isManualMultiSelect || selection.count > 1
   }

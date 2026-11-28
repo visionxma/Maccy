@@ -31,9 +31,30 @@ struct HistoryItemView: View {
   }
 
   private func performSelect() {
-    if NSEvent.modifierFlags.contains(.command) && appState.multiSelectionEnabled {
-      appState.navigator.addToSelection(item: item)
+    let navigator = appState.navigator
+    let mouseFlags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    if mouseFlags.contains(.command) && appState.multiSelectionEnabled {
+      // ⌘ + clique: marca/desmarca o item, como no Finder.
+      navigator.isKeyboardNavigating = false
+      if !navigator.isMultiSelectInProgress && !item.isSelected {
+        if let lead = navigator.leadHistoryItem { navigator.addToSelection(item: lead) }
+      }
+      navigator.addToSelection(item: item)
+      navigator.isManualMultiSelect = true
+      navigator.selectionAnchor = item
+    } else if mouseFlags.contains(.shift) && appState.multiSelectionEnabled {
+      // ⇧ + clique: seleciona o intervalo desde o último item marcado.
+      navigator.isKeyboardNavigating = false
+      let anchor = navigator.selectionAnchor ?? appState.history.firstVisibleItem ?? item
+      navigator.extendSelection(from: anchor, to: item, isRange: true)
+      navigator.isManualMultiSelect = true
+    } else if navigator.isMultiSelectInProgress && item.isSelected {
+      // Clique simples num item já marcado: cola todos os marcados.
+      let items = navigator.selection.items
+      Task { appState.history.pasteMultiple(items, flags: []) }
     } else {
+      navigator.isManualMultiSelect = false
+      navigator.selectionAnchor = item
       let flags = NSEvent.ModifierFlags.currentModifierFlags
       Task {
         appState.history.select(item, flags: flags)

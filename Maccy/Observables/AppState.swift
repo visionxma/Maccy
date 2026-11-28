@@ -8,7 +8,7 @@ import SwiftUI
 class AppState: Sendable {
   static let shared = AppState(history: History.shared, footer: Footer())
 
-  let multiSelectionEnabled = false
+  let multiSelectionEnabled = true
 
   var appDelegate: AppDelegate?
   var popup: Popup
@@ -60,8 +60,8 @@ class AppState: Sendable {
   func select(flags modifierFlags: NSEvent.ModifierFlags) {
     if !navigator.selection.isEmpty {
       if navigator.isMultiSelectInProgress {
-        navigator.isManualMultiSelect = false
-        history.startPasteStack(selection: &navigator.selection, flags: modifierFlags)
+        // VisionX: cola todos os itens selecionados de uma vez (anexos juntos).
+        history.pasteMultiple(navigator.selection.items, flags: modifierFlags)
       } else {
         history.select(navigator.selection.first, flags: modifierFlags)
       }
