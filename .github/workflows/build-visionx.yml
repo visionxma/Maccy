@@ -1,0 +1,15 @@
+name: build-visionx
+on: { push: { branches: [visionx-multiselect] } }
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: ls -d /Applications/Xcode*; sudo xcode-select -s /Applications/Xcode_26.2.app; xcodebuild -version
+      - run: |
+          xcodebuild -project Maccy.xcodeproj -scheme Maccy -configuration Release \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build > xb.log 2>&1 || { grep -E "error:" xb.log | head -30; tail -20 xb.log; exit 1; }
+          test -d build/Build/Products/Release/Maccy.app
+          cd build/Build/Products/Release && ditto -c -k --keepParent Maccy.app Maccy.zip
+      - uses: actions/upload-artifact@v4
+        with: { name: Maccy, path: build/Build/Products/Release/Maccy.zip }

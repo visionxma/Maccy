@@ -329,6 +329,29 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     }
   }
 
+  // VisionX: cola vários itens numa colagem só (imagens e arquivos viram anexos separados).
+  @MainActor
+  func pasteMultiple(_ items: [HistoryItemDecorator], flags modifierFlags: NSEvent.ModifierFlags) {
+    guard !items.isEmpty else { return }
+    AppState.shared.navigator.isManualMultiSelect = false
+    AppState.shared.navigator.selectionAnchor = nil
+    AppState.shared.popup.close()
+    let shouldPaste: Bool
+    if modifierFlags.isEmpty {
+      shouldPaste = Defaults[.pasteByDefault]
+    } else {
+      let action = HistoryItemAction(modifierFlags)
+      shouldPaste = action == .paste || action == .pasteWithoutFormatting
+    }
+    Clipboard.shared.copy(items.map(\.item))
+    if shouldPaste {
+      Clipboard.shared.paste()
+    }
+    Task {
+      searchQuery = ""
+    }
+  }
+
   @MainActor
   func startPasteStack(selection: inout Selection<HistoryItemDecorator>, flags modifierFlags: NSEvent.ModifierFlags) {
     guard AppState.shared.multiSelectionEnabled else { return }

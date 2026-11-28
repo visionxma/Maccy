@@ -40,6 +40,8 @@ struct ListItemView<Title: View, ID: Hashable>: View {
   var selectionIndex: Int?
   var help: LocalizedStringKey?
   var selectionAppearance: SelectionAppearance = .none
+  // Bolinha de marcar com o mouse (VisionX): quando presente, aparece em cada linha.
+  var onToggleCheck: (() -> Void)? = nil
   @ViewBuilder var title: () -> Title
 
   @Default(.showApplicationIcons) private var showIcons
@@ -91,6 +93,16 @@ struct ListItemView<Title: View, ID: Hashable>: View {
               in: Capsule()
             )
             .foregroundStyle(Color.white)
+        }
+
+        if let onToggleCheck {
+          Image(systemName: selectionIndex != nil ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 15))
+            .foregroundStyle(selectionIndex != nil ? Color.white : Color.secondary)
+            .frame(width: 22, height: 22)
+            .contentShape(Rectangle())
+            .highPriorityGesture(TapGesture().onEnded { onToggleCheck() })
+            .help("Marcar para colar junto")
         }
 
         if !shortcuts.isEmpty {
