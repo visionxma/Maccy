@@ -183,7 +183,11 @@ class Clipboard {
       vCode = KeyChord.pasteKey.QWERTYKeyCode
     }
 
-    NSLog("MaccyPaste trusted=%d", AXIsProcessTrusted() ? 1 : 0)
+    let linha = "\(Date()) paste trusted=\(AXIsProcessTrusted())\n"
+    if let h = FileHandle(forWritingAtPath: "/tmp/maccy-paste.log") ?? {
+      FileManager.default.createFile(atPath: "/tmp/maccy-paste.log", contents: nil); return FileHandle(forWritingAtPath: "/tmp/maccy-paste.log") }() {
+      h.seekToEndOfFile(); h.write(linha.data(using: .utf8)!); try? h.close()
+    }
     // Fonte do estado do teclado físico, postada no nível HID (mais confiável que a sessão)
     let source = CGEventSource(stateID: .hidSystemState)
     let keyVDown = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: true)
