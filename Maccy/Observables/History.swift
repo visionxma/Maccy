@@ -343,9 +343,22 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       let action = HistoryItemAction(modifierFlags)
       shouldPaste = action == .paste || action == .pasteWithoutFormatting
     }
-    Clipboard.shared.copy(items.map(\.item))
     if shouldPaste {
-      Clipboard.shared.paste()
+      // Cola um por um (como vários ⌘V seguidos): todo app aceita, inclusive a caixa do Claude.
+      let historyItems = items.map(\.item)
+      Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(250))
+        for (index, historyItem) in historyItems.enumerated() {
+          Clipboard.shared.copy(historyItem)
+          try? await Task.sleep(for: .milliseconds(120))
+          Clipboard.shared.paste()
+          if index < historyItems.count - 1 {
+            try? await Task.sleep(for: .milliseconds(450))
+          }
+        }
+      }
+    } else {
+      Clipboard.shared.copy(items.map(\.item))
     }
     Task {
       searchQuery = ""
