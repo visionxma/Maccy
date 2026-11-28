@@ -183,17 +183,16 @@ class Clipboard {
       vCode = KeyChord.pasteKey.QWERTYKeyCode
     }
 
-    let source = CGEventSource(stateID: .combinedSessionState)
-    // Disable local keyboard events while pasting
-    source?.setLocalEventsFilterDuringSuppressionState([.permitLocalMouseEvents, .permitSystemDefinedEvents],
-                                                       state: .eventSuppressionStateSuppressionInterval)
-
+    NSLog("MaccyPaste trusted=%d", AXIsProcessTrusted() ? 1 : 0)
+    // Fonte do estado do teclado físico, postada no nível HID (mais confiável que a sessão)
+    let source = CGEventSource(stateID: .hidSystemState)
     let keyVDown = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: true)
     let keyVUp = CGEvent(keyboardEventSource: source, virtualKey: vCode, keyDown: false)
     keyVDown?.flags = cmdFlag
     keyVUp?.flags = cmdFlag
-    keyVDown?.post(tap: .cgSessionEventTap)
-    keyVUp?.post(tap: .cgSessionEventTap)
+    keyVDown?.post(tap: .cghidEventTap)
+    usleep(20_000)
+    keyVUp?.post(tap: .cghidEventTap)
   }
 
   func clear() {
