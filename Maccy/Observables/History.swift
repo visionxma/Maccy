@@ -336,14 +336,8 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     AppState.shared.navigator.isManualMultiSelect = false
     AppState.shared.navigator.selectionAnchor = nil
     AppState.shared.popup.close()
-    let shouldPaste: Bool
-    let flags = modifierFlags.intersection([.command, .option, .shift, .control])
-    if flags.isEmpty {
-      shouldPaste = Defaults[.pasteByDefault]
-    } else {
-      let action = HistoryItemAction(flags)
-      shouldPaste = action == .paste || action == .pasteWithoutFormatting
-    }
+    // O botão/Enter diz "Colar N itens": cola sempre (só ⌥ força apenas copiar).
+    let shouldPaste = !modifierFlags.contains(.option)
     if shouldPaste {
       // Cola um por um (como vários ⌘V seguidos): todo app aceita, inclusive a caixa do Claude.
       let historyItems = items.map(\.item)
