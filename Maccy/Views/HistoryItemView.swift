@@ -62,6 +62,22 @@ struct HistoryItemView: View {
     }
   }
 
+  // Clique na bolinha: marca/desmarca só com o mouse, sem tecla.
+  private func toggleCheck() {
+    let navigator = appState.navigator
+    navigator.isKeyboardNavigating = false
+    if !navigator.isMultiSelectInProgress {
+      // Primeira bolinha: começa a seleção só com este item.
+      navigator.select(item: item)
+      navigator.isManualMultiSelect = true
+      navigator.selectionAnchor = item
+      return
+    }
+    navigator.addToSelection(item: item)
+    navigator.isManualMultiSelect = true
+    navigator.selectionAnchor = item
+  }
+
   var body: some View {
     ListItemView(
       id: item.id,
@@ -74,7 +90,8 @@ struct HistoryItemView: View {
       isSelected: item.isSelected,
       selectionIndex: item.multiSelectionIndex,
       selectionAppearance: selectionAppearance,
-      accessibilityLabel: item.accessibilityLabel
+      accessibilityLabel: item.accessibilityLabel,
+      onToggleCheck: appState.multiSelectionEnabled ? toggleCheck : nil
     ) {
       Text(verbatim: item.title)
     }
