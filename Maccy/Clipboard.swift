@@ -143,17 +143,23 @@ class Clipboard {
     }
 
     pasteboard.clearContents()
-    var pasteItems: [NSPasteboardItem] = fileURLs.map { url in
-      let pasteItem = NSPasteboardItem()
-      pasteItem.setString(url, forType: .fileURL)
-      return pasteItem
+    // Igual ao Finder: um NSURL por arquivo + lista legada de caminhos (Chromium/Electron lê esta).
+    let urls: [NSURL] = fileURLs.compactMap { NSURL(string: $0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+    if !urls.isEmpty {
+      pasteboard.writeObjects(urls)
+      let paths = urls.compactMap { $0.path }
+      pasteboard.addTypes([NSPasteboard.PasteboardType("NSFilenamesPboardType")], owner: nil)
+      pasteboard.setPropertyList(paths, forType: NSPasteboard.PasteboardType("NSFilenamesPboardType"))
     }
     if !texts.isEmpty {
-      let textItem = NSPasteboardItem()
-      textItem.setString(texts.joined(separator: "\n"), forType: .string)
-      pasteItems.insert(textItem, at: 0)
+      if urls.isEmpty {
+        pasteboard.setString(texts.joined(separator: "\n"), forType: .string)
+      } else {
+        let textItem = NSPasteboardItem()
+        textItem.setString(texts.joined(separator: "\n"), forType: .string)
+        pasteboard.writeObjects([textItem])
+      }
     }
-    pasteboard.writeObjects(pasteItems)
     pasteboard.setString("", forType: .fromMaccy)
     sync()
     Task {

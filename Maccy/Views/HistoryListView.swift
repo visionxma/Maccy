@@ -75,6 +75,28 @@ struct HistoryListView: View {
     let scrollBottomPadding = bottomSeparatorVisible ? Popup.verticalSeparatorPadding : bottomPadding
 
     VStack(spacing: 0) {
+      if appState.multiSelectionEnabled && appState.navigator.isMultiSelectInProgress {
+        // VisionX: barra à vista com os marcados, colar todos e limpar.
+        let count = appState.navigator.selection.items.count
+        HStack(spacing: 8) {
+          Text(count == 1 ? "1 marcado" : "\(count) marcados")
+            .font(.system(size: 13, weight: .medium))
+          Spacer()
+          Button("Limpar") {
+            appState.navigator.isManualMultiSelect = false
+            appState.navigator.selectionAnchor = nil
+            appState.navigator.select(item: appState.history.firstVisibleItem)
+          }
+          Button(count == 1 ? "Colar 1 item" : "Colar \(count) itens") {
+            let items = appState.navigator.selection.items
+            Task { appState.history.pasteMultiple(items, flags: []) }
+          }
+          .keyboardShortcut(.defaultAction)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+      }
+
       if let stack = appState.history.pasteStack,
          !stack.items.isEmpty {
         PasteStackView(stack: stack)

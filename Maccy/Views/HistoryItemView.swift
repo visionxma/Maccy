@@ -55,10 +55,9 @@ struct HistoryItemView: View {
       let anchor = navigator.selectionAnchor ?? appState.history.firstVisibleItem ?? item
       navigator.extendSelection(from: anchor, to: item, isRange: true)
       navigator.isManualMultiSelect = true
-    } else if navigator.isMultiSelectInProgress && item.isSelected {
-      // Clique simples num item já marcado: cola todos os marcados.
-      let items = navigator.selection.items
-      Task { appState.history.pasteMultiple(items, flags: []) }
+    } else if navigator.isMultiSelectInProgress && appState.multiSelectionEnabled {
+      // Com itens marcados, clique simples marca/desmarca (cola pelo botão "Colar" no topo ou Enter).
+      toggleCheck()
     } else {
       navigator.isManualMultiSelect = false
       navigator.selectionAnchor = item
@@ -93,6 +92,12 @@ struct HistoryItemView: View {
   private func toggleCheck() {
     let navigator = appState.navigator
     navigator.isKeyboardNavigating = false
+    if navigator.isMultiSelectInProgress && item.isSelected && navigator.selection.count <= 1 {
+      // Desmarcar o único marcado: sai do modo de seleção.
+      navigator.isManualMultiSelect = false
+      navigator.selectionAnchor = nil
+      return
+    }
     if !navigator.isMultiSelectInProgress {
       // Primeira bolinha: começa a seleção só com este item.
       navigator.select(item: item)
