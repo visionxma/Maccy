@@ -1,5 +1,5 @@
 name: build-visionx
-on: { push: { branches: [visionx-multiselect] } }
+on: { push: { branches: [visionx-multiselect, visionx-271] } }
 jobs:
   build:
     runs-on: macos-26
