@@ -2,10 +2,10 @@ name: build-visionx
 on: { push: { branches: [visionx-multiselect] } }
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
-      - run: sudo xcode-select -s /Applications/Xcode_16.4.app || true; xcodebuild -version
+      - run: ls -d /Applications/Xcode*; sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
       - run: |
           xcodebuild -project Maccy.xcodeproj -scheme Maccy -configuration Release \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tail -60
