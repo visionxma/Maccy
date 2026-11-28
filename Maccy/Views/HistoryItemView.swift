@@ -62,6 +62,11 @@ struct HistoryItemView: View {
     }
   }
 
+  private var checkAction: (() -> Void)? {
+    guard appState.multiSelectionEnabled else { return nil }
+    return { toggleCheck() }
+  }
+
   // Clique na bolinha: marca/desmarca só com o mouse, sem tecla.
   private func toggleCheck() {
     let navigator = appState.navigator
@@ -91,7 +96,7 @@ struct HistoryItemView: View {
       selectionIndex: item.multiSelectionIndex,
       selectionAppearance: selectionAppearance,
       accessibilityLabel: item.accessibilityLabel,
-      onToggleCheck: appState.multiSelectionEnabled ? toggleCheck : nil
+      onToggleCheck: checkAction
     ) {
       Text(verbatim: item.title)
     }
