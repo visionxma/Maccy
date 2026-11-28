@@ -337,10 +337,11 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
     AppState.shared.navigator.selectionAnchor = nil
     AppState.shared.popup.close()
     let shouldPaste: Bool
-    if modifierFlags.isEmpty {
+    let flags = modifierFlags.intersection([.command, .option, .shift, .control])
+    if flags.isEmpty {
       shouldPaste = Defaults[.pasteByDefault]
     } else {
-      let action = HistoryItemAction(modifierFlags)
+      let action = HistoryItemAction(flags)
       shouldPaste = action == .paste || action == .pasteWithoutFormatting
     }
     if shouldPaste {
