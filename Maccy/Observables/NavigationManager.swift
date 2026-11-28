@@ -64,6 +64,8 @@ class NavigationManager { // swiftlint:disable:this type_body_length
 
   var isManualMultiSelect: Bool = false
   var selectionAnchor: HistoryItemDecorator?
+  // Arrastar para selecionar (VisionX): posição de cada linha na lista.
+  @ObservationIgnored var rowFrames: [UUID: CGRect] = [:]
   var isMultiSelectInProgress: Bool {
     return isManualMultiSelect || selection.count > 1
   }

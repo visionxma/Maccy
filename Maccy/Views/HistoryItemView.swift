@@ -67,6 +67,21 @@ struct HistoryItemView: View {
     return { toggleCheck() }
   }
 
+  // Apertar e arrastar por cima das linhas: seleciona o intervalo, como texto ou planilha.
+  private var dragSelect: some Gesture {
+    DragGesture(minimumDistance: 6, coordinateSpace: .named("maccyLista"))
+      .onChanged { value in
+        guard appState.multiSelectionEnabled else { return }
+        let navigator = appState.navigator
+        guard let targetId = navigator.rowFrames.first(where: { $0.value.contains(value.location) })?.key,
+              let target = appState.history.items.first(where: { $0.id == targetId }) else { return }
+        navigator.isKeyboardNavigating = false
+        navigator.extendSelection(from: item, to: target, isRange: true)
+        navigator.isManualMultiSelect = true
+        navigator.selectionAnchor = item
+      }
+  }
+
   // Clique na bolinha: marca/desmarca só com o mouse, sem tecla.
   private func toggleCheck() {
     let navigator = appState.navigator
@@ -105,6 +120,14 @@ struct HistoryItemView: View {
     .onAppear {
       item.ensureThumbnailImage()
     }
+    .background(
+      GeometryReader { geo in
+        Color.clear
+          .onAppear { appState.navigator.rowFrames[item.id] = geo.frame(in: .named("maccyLista")) }
+          .onChange(of: geo.frame(in: .named("maccyLista"))) { _, f in appState.navigator.rowFrames[item.id] = f }
+      }
+    )
+    .simultaneousGesture(dragSelect)
     .accessibilityAction(named: Text(item.isPinned ? "history_item_unpin_action" : "history_item_pin_action")) {
       appState.history.togglePin(item)
     }
