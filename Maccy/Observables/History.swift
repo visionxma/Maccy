@@ -300,28 +300,18 @@ class History: ItemsContainer { // swiftlint:disable:this type_body_length
       return
     }
 
-    if modifierFlags.isEmpty {
-      AppState.shared.popup.close()
-      Clipboard.shared.copy(item.item, removeFormatting: Defaults[.removeFormattingByDefault])
-      if Defaults[.pasteByDefault] {
-        Clipboard.shared.paste()
-      }
-    } else {
-      switch HistoryItemAction(modifierFlags) {
-      case .copy:
-        AppState.shared.popup.close()
-        Clipboard.shared.copy(item.item)
-      case .paste:
-        AppState.shared.popup.close()
-        Clipboard.shared.copy(item.item)
-        Clipboard.shared.paste()
-      case .pasteWithoutFormatting:
-        AppState.shared.popup.close()
-        Clipboard.shared.copy(item.item, removeFormatting: true)
-        Clipboard.shared.paste()
-      case .unknown:
-        return
-      }
+    // VisionX: clique simples cola na hora; ⌥ só copia; ⇧ cola sem formatação.
+    let flags = modifierFlags.intersection([.command, .option, .shift, .control])
+    AppState.shared.popup.close()
+    if flags.contains(.option) {
+      Clipboard.shared.copy(item.item)
+      return
+    }
+    Clipboard.shared.copy(item.item, removeFormatting: flags.contains(.shift) || Defaults[.removeFormattingByDefault])
+    // Espera o foco voltar ao app de destino antes do ⌘V.
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(250))
+      Clipboard.shared.paste()
     }
 
     Task {
