@@ -74,6 +74,9 @@ class FloatingPanel<Content: View>: NSPanel, NSWindowDelegate {
   }
 
   func open(height: CGFloat, at popupPosition: PopupPosition = Defaults[.popupPosition]) {
+    // VisionX: cada abertura começa sem marcação, para o clique simples colar.
+    AppState.shared.navigator.isManualMultiSelect = false
+    AppState.shared.navigator.selectionAnchor = nil
     let size = Defaults[.windowSize]
     let miniumHeight: CGFloat = AppState.shared.popup.minimumHeight
     let finalWidth = min(frame.width, size.width)
